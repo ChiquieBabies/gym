@@ -1,6 +1,6 @@
 // Offline support: caches the app files so it opens with no connection.
 // Bump VERSION on every release so phones pick up the new files.
-const VERSION = 'gym-v1.5.1';
+const VERSION = 'gym-v1.6.0';
 const FILES = [
   './',
   'index.html',
@@ -12,6 +12,7 @@ const FILES = [
   'js/progress.js',
   'js/timer.js',
   'js/backup.js',
+  'js/weather.js',
   'js/modules/workout.js',
   'js/modules/nutrition.js',
   'js/modules/bodystats.js',
@@ -35,6 +36,7 @@ self.addEventListener('activate', e => {
 // Network first (so updates show up when online), cache as fallback (offline).
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  if (new URL(e.request.url).origin !== location.origin) return; // e.g. weather: let it fail normally offline
   e.respondWith(
     fetch(e.request)
       .then(res => {

@@ -3,6 +3,7 @@ import { planFor, nextWorkout, DEFAULT_SETS, DEFAULT_REPS, DEFAULT_REST_SECONDS 
 import { lastFor, summarize } from '../progress.js';
 import { startTimer } from '../timer.js';
 import { shareBackup, restoreFromFile } from '../backup.js';
+import { laDay, laDate, laTime, cachedWeather, loadWeather, weatherHTML } from '../weather.js';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -12,6 +13,7 @@ const niceDate = d => `${DAY[d.getDay()]} · ${MON[d.getMonth()]} ${d.getDate()}
 
 const ui = { open: null, editing: null, expanded: new Set(), adding: false };
 let root = null;
+let clockTimer = null;
 
 function makeExercise(name, sets, reps) {
   const n = sets || DEFAULT_SETS;
@@ -22,20 +24,33 @@ function makeExercise(name, sets, reps) {
   };
 }
 
-// Today's session, created from the weekly program the first time it's opened.
+// A session counts as started once the day's start button was tapped
+// (or, for days saved before that button existed, once anything was logged).
+function isStarted(sess) {
+  return !!sess && (sess.started || sess.exercises.some(e => e.done || e.skipped || e.sets.some(x => x.done)));
+}
+
+// Today's started session, or null.
 function todaySession() {
+  const sess = getDB().sessions[dateKey()];
+  return isStarted(sess) ? sess : null;
+}
+
+// Called by the big split button: creates today's workout from the weekly program.
+function startSession() {
   const now = new Date();
   const key = dateKey(now);
   const db = getDB();
+  const plan = planFor(now);
+  if (!plan) return null;
   if (!db.sessions[key]) {
-    const plan = planFor(now);
-    if (!plan) return null;
     db.sessions[key] = {
       date: key, split: plan.split, finished: false,
       exercises: plan.exercises.map(e => makeExercise(e.name, e.sets, e.reps)),
     };
-    save();
   }
+  db.sessions[key].started = true;
+  save();
   return db.sessions[key];
 }
 
@@ -155,19 +170,38 @@ function dataHTML() {
   </section>`;
 }
 
+// Start screen: shown until the day's split button is tapped (once a day).
+function startHTML(now, plan) {
+  const nx = plan ? null : nextWorkout(now);
+  return `
+    <section class="start">
+      <p class="start-day">${laDay(now)}</p>
+      <p class="start-date">${laDate(now)}</p>
+      <p class="start-time" id="la-clock">${laTime(now)}</p>
+      <div class="weather" id="weather">${weatherHTML(cachedWeather())}</div>
+      ${plan
+        ? `<button type="button" class="start-btn" data-action="start">${esc(plan.split)}</button>`
+        : `<div class="rest"><p class="rest-title">Rest day</p>
+             ${nx ? `<p class="next">Next: <b>${DAY[nx.date.getDay()]}</b> · ${esc(nx.plan.split)}</p>` : ''}</div>`}
+    </section>`;
+}
+
 function render() {
   const el = root;
   const now = new Date();
   const session = todaySession();
+  clearInterval(clockTimer);
 
   if (!session) {
-    const nx = nextWorkout(now);
-    el.innerHTML = `
-      <header class="page-head"><p class="date">${niceDate(now)}</p><h1>Rest day</h1></header>
-      <section class="rest">
-        <p>Recover today.</p>
-        ${nx ? `<p class="next">Next: <b>${DAY[nx.date.getDay()]}</b> · ${esc(nx.plan.split)}</p>` : ''}
-      </section>${dataHTML()}`;
+    el.innerHTML = startHTML(now, planFor(now)) + dataHTML();
+    clockTimer = setInterval(() => {
+      const c = document.getElementById('la-clock');
+      if (c) c.textContent = laTime(new Date()); else clearInterval(clockTimer);
+    }, 1000);
+    loadWeather().then(w => {
+      const box = document.getElementById('weather');
+      if (box && w) box.innerHTML = weatherHTML(w);
+    });
     return;
   }
 
@@ -203,6 +237,12 @@ function onClick(e) {
   const b = e.target.closest('[data-action]');
   if (!b || !root.contains(b)) return;
   const action = b.dataset.action;
+  if (action === 'start') {
+    startSession();
+    window.scrollTo({ top: 0 });
+    render();
+    return;
+  }
   const session = todaySession();
   const ex = session && session.exercises.find(x => x.id === b.dataset.id);
   let justFinished = false;
