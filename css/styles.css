@@ -200,3 +200,24 @@ button { cursor: pointer; }
 }
 .start .rest { width: 100%; max-width: 360px; }
 .rest-title { margin: 0; font-size: 24px; font-weight: 800; color: var(--text); }
+
+/* Body Stats */
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 2px; }
+.stat-label { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; }
+.stat-val { font-size: 28px; font-weight: 800; }
+.stat-val small { font-size: 15px; font-weight: 600; color: var(--muted); }
+.chg { font-size: 14px; font-weight: 700; }
+.chg.up { color: var(--blue); }
+.chg.down { color: var(--accent); }
+.chg.same { color: var(--muted); font-weight: 500; }
+.import-btn { margin: 16px 0 0; min-height: 64px; font-size: 20px; max-width: none; }
+.msg { margin: 12px 4px 0; color: var(--accent); }
+.hint { margin: 0; color: var(--muted); font-size: 14px; }
+.add-form textarea { background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; color: var(--text); font: inherit; resize: vertical; }
+.mini-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); }
+.mini-row input { width: 55%; }
+.sub { margin: 24px 4px 8px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.history { display: flex; flex-direction: column; gap: 8px; }
+.hist-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 15px; }
+.muted { color: var(--muted); font-size: 14px; }
