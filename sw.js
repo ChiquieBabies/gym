@@ -1,6 +1,6 @@
 // Offline support: caches the app files so it opens with no connection.
 // Bump VERSION on every release so phones pick up the new files.
-const VERSION = 'gym-v1.10.2';
+const VERSION = 'gym-v1.10.3';
 const FILES = [
   './',
   'index.html',

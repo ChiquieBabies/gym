@@ -238,3 +238,4 @@ button { cursor: pointer; }
 .notes-box { width: 100%; margin-top: 10px; background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; color: var(--text); font: inherit; font-size: 16px; resize: vertical; }
 .notes-text { margin: 8px 0 0; padding: 8px 10px; border-left: 3px solid var(--blue); background: rgba(96,165,250,0.08); border-radius: 6px; color: var(--text); font-size: 15px; white-space: pre-wrap; }
 .note-dot { font-size: 16px; margin-right: 8px; }
+.page-head .date-center { text-align: center; }

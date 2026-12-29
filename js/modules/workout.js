@@ -304,7 +304,7 @@ function render() {
     .sort((a, b) => (a.doneAt || 0) - (b.doneAt || 0));
 
   el.innerHTML = testBanner() + `
-    <header class="page-head"><p class="date">${niceDate(now)}</p><h1>${esc(session.split)}</h1></header>
+    <header class="page-head"><p class="date date-center">${niceDate(now)}</p><h1>${esc(session.split)}</h1></header>
     ${session.finished ? summaryHTML(session) : ''}
     <section class="list">${[...active, ...finishedRows].map(e => rowHTML(e, session.date)).join('')}</section>
     ${ui.adding ? `
