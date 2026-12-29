@@ -11,7 +11,7 @@ const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', '
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const niceDate = d => `${DAY[d.getDay()]} · ${MON[d.getMonth()]} ${d.getDate()}`;
 
-const ui = { open: null, editing: null, expanded: new Set(), adding: false };
+const ui = { open: null, editing: null, expanded: new Set(), adding: false, notes: new Set() };
 let root = null;
 let clockTimer = null;
 
@@ -89,6 +89,18 @@ function lastText(last) {
   return last.top ? `${last.top}<small> lb</small>` : 'BW';
 }
 
+// Notes belong to the whole card for that day (not to a set) and stay when sets are finished.
+function notesBtn(ex) {
+  const has = !!(ex.notes && ex.notes.trim());
+  return `<button type="button" class="notes-btn ${has ? 'has' : ''}" data-action="notes" data-id="${ex.id}">${ui.notes.has(ex.id) ? 'Close notes' : (has ? 'Notes •' : 'Notes')}</button>`;
+}
+function notesBlock(ex) {
+  if (ui.notes.has(ex.id)) {
+    return `<textarea class="notes-box" data-field="notes" data-id="${ex.id}" rows="3" placeholder="Notes for this exercise today">${esc(ex.notes || '')}</textarea>`;
+  }
+  return ex.notes && ex.notes.trim() ? `<p class="notes-text">${esc(ex.notes)}</p>` : '';
+}
+
 function rowHTML(ex, todayKey) {
   const last = lastFor(ex.name, todayKey);
   const expanded = ui.expanded.has(ex.id);
@@ -125,7 +137,7 @@ function rowHTML(ex, todayKey) {
   if (!ex.skipped && ui.open !== ex.id) {
     return `<article class="${cls} collapsed">
       <button type="button" class="card-head" data-action="open" data-id="${ex.id}">
-        <h3>${esc(ex.name)}</h3><span class="chev">${ex.done ? '✓' : '›'}</span>
+        <h3>${esc(ex.name)}</h3><span class="chev">${ex.notes && ex.notes.trim() ? '<span class="note-dot">📝</span>' : ''}${ex.done ? '✓' : '›'}</span>
       </button></article>`;
   }
 
@@ -137,7 +149,8 @@ function rowHTML(ex, todayKey) {
   if (ex.kind === 'swim') {
     return `
     <article class="${cls}">
-      <div class="row-top"><button type="button" class="card-title" data-action="open" data-id="${ex.id}"><h3>Swim</h3></button></div>
+      <div class="row-top"><button type="button" class="card-title" data-action="open" data-id="${ex.id}"><h3>Swim</h3></button>${notesBtn(ex)}</div>
+      ${notesBlock(ex)}
       <p class="cardio-note">Swim at a steady pace for at least 30 minutes.</p>
       ${ex.done
         ? `<div class="row-actions"><button type="button" class="done-btn" data-action="done" data-id="${ex.id}">Undo</button></div>`
@@ -155,7 +168,8 @@ function rowHTML(ex, todayKey) {
       </div>`;
     return `
     <article class="${cls}">
-      <div class="row-top"><button type="button" class="card-title" data-action="open" data-id="${ex.id}"><h3>${esc(ex.name)}</h3></button></div>
+      <div class="row-top"><button type="button" class="card-title" data-action="open" data-id="${ex.id}"><h3>${esc(ex.name)}</h3></button>${notesBtn(ex)}</div>
+      ${notesBlock(ex)}
       <p class="cardio-plan"><b>${rounds > 1 ? `${rounds} rounds` : '1 round'}</b> · ${esc(ex.work)}${ex.rest ? ` · ${ex.rest} s rest` : ''}</p>
       ${ex.note ? `<p class="cardio-note">${esc(ex.note)}</p>` : ''}
       ${rounds > 1 ? `<div class="set-tiles">${tiles}</div>` : ''}
@@ -191,8 +205,10 @@ function rowHTML(ex, todayKey) {
   <article class="${cls}">
     <div class="row-top">
       <button type="button" class="card-title" data-action="open" data-id="${ex.id}"><h3>${esc(ex.name)}</h3></button>
-      <div class="last" title="Last time"><span class="last-label">Last</span><span class="last-val">${lastText(last)}</span></div>
+      <div class="top-right">${notesBtn(ex)}
+        <div class="last" title="Last time"><span class="last-label">Last</span><span class="last-val">${lastText(last)}</span></div></div>
     </div>
+    ${notesBlock(ex)}
     ${controls}
     <div class="set-tiles">${setTiles}</div>
     ${setControls}
@@ -349,6 +365,16 @@ function onClick(e) {
       last.reps = null; last.weight = null;
       break;
     }
+    case 'notes': {
+      const opening = !ui.notes.has(ex.id);
+      opening ? ui.notes.add(ex.id) : ui.notes.delete(ex.id);
+      save(); render();
+      if (opening) {
+        const box = root.querySelector(`textarea[data-field=notes][data-id="${ex.id}"]`);
+        if (box) { box.focus(); box.setSelectionRange(box.value.length, box.value.length); }
+      }
+      return;
+    }
     case 'edit': ui.editing = ui.editing === ex.id ? null : ex.id; break;
     case 'open':
       ui.open = ui.open === ex.id ? null : ex.id;
@@ -402,6 +428,7 @@ function onInput(e) {
   const session = todaySession();
   const ex = session && session.exercises.find(x => x.id === t.dataset.id);
   if (!ex) return;
+  if (f === 'notes') { ex.notes = t.value; save(); return; }
   const v = t.value.replace(/[^0-9.]/g, '');
   if (f === 'weight') {
     ex.weight = v;

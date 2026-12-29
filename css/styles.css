@@ -230,3 +230,11 @@ button { cursor: pointer; }
 .cardio-note { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
 .swim-btn { margin-top: 14px; min-height: 76px; font-size: 20px; max-width: none; }
 .test-banner { margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; background: #3b2f0b; color: #fcd34d; font-size: 13px; font-weight: 700; text-align: center; }
+
+/* Card notes */
+.top-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.notes-btn { border: 1px solid var(--line); background: var(--card2); color: var(--muted); border-radius: 999px; padding: 6px 12px; font-size: 14px; white-space: nowrap; }
+.notes-btn.has { color: var(--blue); border-color: var(--blue); }
+.notes-box { width: 100%; margin-top: 10px; background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; color: var(--text); font: inherit; font-size: 16px; resize: vertical; }
+.notes-text { margin: 8px 0 0; padding: 8px 10px; border-left: 3px solid var(--blue); background: rgba(96,165,250,0.08); border-radius: 6px; color: var(--text); font-size: 15px; white-space: pre-wrap; }
+.note-dot { font-size: 16px; margin-right: 8px; }
