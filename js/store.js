@@ -16,6 +16,15 @@ function load() {
 
 let db = load();
 
+// One-time wipe of test data. Changing RESET_ID clears the device's history once.
+const RESET_ID = 'test-reset-2026-12-28';
+if (localStorage.getItem('gym.resetId') !== RESET_ID) {
+  db = empty();
+  localStorage.removeItem('gym.timerEnd');
+  localStorage.setItem('gym.resetId', RESET_ID);
+  try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { /* ignore */ }
+}
+
 export function getDB() { return db; }
 
 export function save() {
