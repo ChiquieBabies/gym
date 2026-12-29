@@ -141,7 +141,7 @@ function rowHTML(ex, todayKey) {
       <p class="cardio-note">Swim at a steady pace for at least 30 minutes.</p>
       ${ex.done
         ? `<div class="row-actions"><button type="button" class="done-btn" data-action="done" data-id="${ex.id}">Undo</button></div>`
-        : `<button type="button" class="start-btn swim-btn" data-action="done" data-id="${ex.id}">Completed swim for at least 30 min</button>`}
+        : `<button type="button" class="start-btn swim-btn" data-action="done" data-id="${ex.id}">Completed</button>`}
     </article>`;
   }
 

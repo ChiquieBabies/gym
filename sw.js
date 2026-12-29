@@ -1,6 +1,6 @@
 // Offline support: caches the app files so it opens with no connection.
 // Bump VERSION on every release so phones pick up the new files.
-const VERSION = 'gym-v1.9.0';
+const VERSION = 'gym-v1.9.1';
 const FILES = [
   './',
   'index.html',
@@ -22,7 +22,10 @@ const FILES = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: 'reload' skips the browser's HTTP cache so a new version never stores old files.
+  e.waitUntil(caches.open(VERSION)
+    .then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -38,7 +41,8 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   if (new URL(e.request.url).origin !== location.origin) return; // e.g. weather: let it fail normally offline
   e.respondWith(
-    fetch(e.request)
+    // 'no-cache' re-checks with the server every time, so updates show up right away.
+    fetch(e.request, { cache: 'no-cache' })
       .then(res => {
         if (res.ok && new URL(e.request.url).origin === location.origin) {
           const copy = res.clone();
