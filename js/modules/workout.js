@@ -1,6 +1,6 @@
 import { getDB, save, dateKey, now as today, TEST_MODE, TEST_DAY_NAME } from '../store.js';
 import { planFor, nextWorkout, CARDIO, DEFAULT_SETS, DEFAULT_REPS, DEFAULT_REST_SECONDS } from '../program.js';
-import { lastFor, summarize } from '../progress.js';
+import { lastFor, lastNoteFor, summarize } from '../progress.js';
 import { startTimer } from '../timer.js';
 import { shareBackup, restoreFromFile } from '../backup.js';
 import { laDay, laDate, laTime, cachedWeather, loadWeather, weatherHTML } from '../weather.js';
@@ -101,6 +101,16 @@ function notesBlock(ex) {
   return ''; // closed notes stay hidden
 }
 
+// The previous note for the same exercise follows it to later days, always visible.
+const shortDate = key => { const [y, m, d] = key.split('-').map(Number); return `${DAY[new Date(y, m - 1, d).getDay()].slice(0, 3)}, ${MON[m - 1]} ${d}`; };
+function prevNoteHTML(ex, todayKey, compact) {
+  const n = lastNoteFor(ex.name, todayKey);
+  if (!n) return '';
+  return compact
+    ? `<p class="prev-note compact">📝 ${esc(shortDate(n.date))}: ${esc(n.text)}</p>`
+    : `<div class="prev-note"><span class="prev-note-label">Last note · ${esc(shortDate(n.date))}</span>${esc(n.text)}</div>`;
+}
+
 function rowHTML(ex, todayKey) {
   const last = lastFor(ex.name, todayKey);
   const expanded = ui.expanded.has(ex.id);
@@ -138,7 +148,7 @@ function rowHTML(ex, todayKey) {
     return `<article class="${cls} collapsed">
       <button type="button" class="card-head" data-action="open" data-id="${ex.id}">
         <h3>${esc(ex.name)}</h3><span class="chev">${ex.notes && ex.notes.trim() ? '<span class="note-dot">📝</span>' : ''}${ex.done ? '✓' : '›'}</span>
-      </button></article>`;
+      </button>${ex.done ? '' : prevNoteHTML(ex, todayKey, true)}</article>`;
   }
 
   if (ex.skipped) {
@@ -150,6 +160,7 @@ function rowHTML(ex, todayKey) {
     return `
     <article class="${cls}">
       <div class="row-top"><button type="button" class="card-title" data-action="open" data-id="${ex.id}"><h3>Swim</h3></button>${notesBtn(ex)}</div>
+      ${prevNoteHTML(ex, todayKey)}
       ${notesBlock(ex)}
       <p class="cardio-note">Swim at a steady pace for at least 30 minutes.</p>
       ${ex.done
@@ -169,6 +180,7 @@ function rowHTML(ex, todayKey) {
     return `
     <article class="${cls}">
       <div class="row-top"><button type="button" class="card-title" data-action="open" data-id="${ex.id}"><h3>${esc(ex.name)}</h3></button>${notesBtn(ex)}</div>
+      ${prevNoteHTML(ex, todayKey)}
       ${notesBlock(ex)}
       <p class="cardio-plan"><b>${rounds > 1 ? `${rounds} rounds` : '1 round'}</b> · ${esc(ex.work)}${ex.rest ? ` · ${ex.rest} s rest` : ''}</p>
       ${ex.note ? `<p class="cardio-note">${esc(ex.note)}</p>` : ''}
@@ -207,6 +219,7 @@ function rowHTML(ex, todayKey) {
       <button type="button" class="card-title" data-action="open" data-id="${ex.id}"><h3>${esc(ex.name)}</h3></button>
       <div class="top-right">${notesBtn(ex)}</div>
     </div>
+    ${prevNoteHTML(ex, todayKey)}
     ${notesBlock(ex)}
     ${controls}
     <div class="set-tiles">${setTiles}</div>

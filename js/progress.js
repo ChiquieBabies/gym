@@ -48,6 +48,15 @@ export function lastFor(name, beforeKey) {
   return null;
 }
 
+// The most recent note written on this exercise on an earlier day.
+export function lastNoteFor(name, beforeKey) {
+  for (const s of pastSessions(beforeKey)) {
+    const ex = s.exercises.find(e => same(e.name, name) && e.notes && e.notes.trim());
+    if (ex) return { text: ex.notes.trim(), date: s.date };
+  }
+  return null;
+}
+
 // Most recent earlier session of the same split with at least one completed exercise.
 export function previousSession(split, beforeKey) {
   return pastSessions(beforeKey).find(s => s.split === split && s.exercises.some(e => stats(e))) || null;
