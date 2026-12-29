@@ -98,7 +98,7 @@ function notesBlock(ex) {
   if (ui.notes.has(ex.id)) {
     return `<textarea class="notes-box" data-field="notes" data-id="${ex.id}" rows="3" placeholder="Notes for this exercise today">${esc(ex.notes || '')}</textarea>`;
   }
-  return ex.notes && ex.notes.trim() ? `<p class="notes-text">${esc(ex.notes)}</p>` : '';
+  return ''; // closed notes stay hidden
 }
 
 function rowHTML(ex, todayKey) {
@@ -205,8 +205,7 @@ function rowHTML(ex, todayKey) {
   <article class="${cls}">
     <div class="row-top">
       <button type="button" class="card-title" data-action="open" data-id="${ex.id}"><h3>${esc(ex.name)}</h3></button>
-      <div class="top-right">${notesBtn(ex)}
-        <div class="last" title="Last time"><span class="last-label">Last</span><span class="last-val">${lastText(last)}</span></div></div>
+      <div class="top-right">${notesBtn(ex)}</div>
     </div>
     ${notesBlock(ex)}
     ${controls}
