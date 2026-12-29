@@ -53,12 +53,22 @@ function lastText(last) {
 function rowHTML(ex, todayKey) {
   const last = lastFor(ex.name, todayKey);
   const expanded = ui.expanded.has(ex.id);
-  const editing = ui.editing === ex.id;
   const cls = ['row', ex.done && 'done', ex.skipped && 'skipped'].filter(Boolean).join(' ');
-  const bubbles = ex.sets.map((s, i) =>
-    `<span class="bubble ${s.done ? 'on' : ''}" aria-label="Set ${i + 1}${s.done ? ' done' : ''}">${i + 1}</span>`).join('');
   const doneCount = ex.sets.filter(s => s.done).length;
   const allSets = doneCount === ex.sets.length;
+  const activeIdx = allSets ? -1 : ex.sets.findIndex(s => !s.done);
+  const wTxt = w => (w === '' || w === null || w === undefined) ? '—' : `${w} lb`;
+
+  // Each set shows its own reps and weight: finished sets keep what was logged,
+  // upcoming sets show what's in the boxes above (the active set's values).
+  const setTiles = ex.sets.map((s, i) => {
+    const reps = s.done ? (s.reps ?? ex.reps) : ex.reps;
+    const weight = s.done ? (s.weight ?? ex.weight) : ex.weight;
+    const state = s.done ? 'on' : (i === activeIdx && !ex.done ? 'active' : '');
+    return `<div class="set-tile ${state}"><span class="bubble ${s.done ? 'on' : ''}">${i + 1}</span>
+      <span class="set-vals"><b>${reps}</b> reps<br>${wTxt(weight)}</span></div>`;
+  }).join('');
+
   const setControls = ex.done ? '' : `
     <div class="set-controls">
       ${doneCount ? `<button type="button" class="link" data-action="undo-set" data-id="${ex.id}">↶ Undo set</button>` : ''}
@@ -70,17 +80,7 @@ function rowHTML(ex, todayKey) {
         <span class="set-n">Set ${i + 1}</span>
         <label class="mini"><input inputmode="numeric" data-field="set-reps" data-id="${ex.id}" data-i="${i}" value="${s.reps ?? ''}" placeholder="${ex.reps}"><span>reps</span></label>
         <label class="mini"><input inputmode="decimal" data-field="set-weight" data-id="${ex.id}" data-i="${i}" value="${s.weight ?? ''}" placeholder="${ex.weight || '—'}"><span>lb</span></label>
-        <span class="bubble sm ${s.done ? 'on' : ''}">✓</span>
       </div>`).join('')}</div>` : '';
-
-  const editor = editing ? `
-    <div class="editor">
-      <div class="stepper"><span>Sets</span>
-        <button type="button" data-action="sets-" data-id="${ex.id}">−</button><b>${ex.sets.length}</b><button type="button" data-action="sets+" data-id="${ex.id}">+</button></div>
-      <div class="stepper"><span>Reps</span>
-        <button type="button" data-action="reps-" data-id="${ex.id}">−</button><b>${ex.reps}</b><button type="button" data-action="reps+" data-id="${ex.id}">+</button></div>
-      <button type="button" class="link" data-action="edit" data-id="${ex.id}">Close</button>
-    </div>` : '';
 
   // Cards are collapsed to just the name until tapped; one card open at a time.
   if (!ex.skipped && ui.open !== ex.id) {
@@ -95,22 +95,33 @@ function rowHTML(ex, todayKey) {
       <button type="button" class="chip" data-action="unskip" data-id="${ex.id}">Skipped · undo</button></div></article>`;
   }
 
+  const forSet = activeIdx >= 0 ? `<p class="for-set">Set ${activeIdx + 1}</p>` : '';
+  const controls = ex.done ? '' : `
+    ${forSet}
+    <div class="controls">
+      <div class="stepper-row"><span class="lbl">Sets</span>
+        <button type="button" data-action="sets-" data-id="${ex.id}" aria-label="Fewer sets">−</button>
+        <b>${ex.sets.length}</b>
+        <button type="button" data-action="sets+" data-id="${ex.id}" aria-label="More sets">+</button></div>
+      <div class="stepper-row"><span class="lbl">Reps</span>
+        <button type="button" data-action="reps-" data-id="${ex.id}" aria-label="Fewer reps">−</button>
+        <b>${ex.reps}</b>
+        <button type="button" data-action="reps+" data-id="${ex.id}" aria-label="More reps">+</button></div>
+      <label class="weight"><span class="lbl">Weight</span><input inputmode="decimal" data-field="weight" data-id="${ex.id}" value="${esc(ex.weight)}" placeholder="—"><span>lb</span></label>
+    </div>`;
+
   return `
   <article class="${cls}">
     <div class="row-top">
       <button type="button" class="card-title" data-action="open" data-id="${ex.id}"><h3>${esc(ex.name)}</h3></button>
       <div class="last" title="Last time"><span class="last-label">Last</span><span class="last-val">${lastText(last)}</span></div>
     </div>
-    <div class="row-mid">
-      <button type="button" class="scheme" data-action="edit" data-id="${ex.id}">${ex.sets.length} × ${ex.reps}</button>
-      <label class="weight"><input inputmode="decimal" data-field="weight" data-id="${ex.id}" value="${esc(ex.weight)}" placeholder="weight"><span>lb</span></label>
-    </div>
-    ${editor}
-    <div class="bubbles">${bubbles}</div>
+    ${controls}
+    <div class="set-tiles">${setTiles}</div>
     ${setControls}
     ${perSet}
     <div class="row-actions">
-      <button type="button" class="link" data-action="expand" data-id="${ex.id}">${expanded ? 'Hide sets ▴' : 'Each set ▾'}</button>
+      <button type="button" class="link" data-action="expand" data-id="${ex.id}">${expanded ? 'Hide set edits ▴' : 'Edit sets ▾'}</button>
       ${ex.done ? '' : `<button type="button" class="link" data-action="skip" data-id="${ex.id}">Skip</button>`}
       <button type="button" class="done-btn" data-action="done" data-id="${ex.id}">${ex.done ? 'Undo' : 'Done ✓'}</button>
     </div>
@@ -196,7 +207,10 @@ function onClick(e) {
       // Always checks off the next set in order, so a stray tap can't untick one.
       const next = ex.sets.find(s => !s.done);
       if (!next) return;
+      // Lock in this set's reps and weight so later changes only affect upcoming sets.
       next.done = true;
+      next.reps = ex.reps;
+      next.weight = ex.weight === '' ? null : ex.weight;
       startTimer(DEFAULT_REST_SECONDS);
       break;
     }
@@ -204,14 +218,17 @@ function onClick(e) {
       const last = [...ex.sets].reverse().find(s => s.done);
       if (!last) return;
       last.done = false;
+      // Put that set's numbers back in the boxes so it can be redone.
+      if (last.reps != null) ex.reps = last.reps;
+      if (last.weight != null) ex.weight = last.weight;
+      last.reps = null; last.weight = null;
       break;
     }
     case 'open':
       ui.open = ui.open === ex.id ? null : ex.id;
       ui.editing = null;
       break;
-    case 'edit': ui.editing = ui.editing === ex.id ? null : ex.id; break;
-    case 'sets-': resizeSets(ex, ex.sets.length - 1); break;
+    case 'sets-': resizeSets(ex, Math.max(ex.sets.filter(s => s.done).length, ex.sets.length - 1)); break;
     case 'sets+': resizeSets(ex, ex.sets.length + 1); break;
     case 'reps-': ex.reps = Math.max(1, ex.reps - 1); break;
     case 'reps+': ex.reps = Math.min(100, ex.reps + 1); break;
@@ -221,7 +238,9 @@ function onClick(e) {
     case 'done':
       if (ex.done) { ex.done = false; ex.doneAt = null; }
       else {
-        if (!ex.sets.some(s => s.done)) ex.sets.forEach(s => { s.done = true; });
+        if (!ex.sets.some(s => s.done)) ex.sets.forEach(s => {
+          s.done = true; s.reps = s.reps ?? ex.reps; s.weight = s.weight ?? (ex.weight === '' ? null : ex.weight);
+        });
         ex.done = true; ex.doneAt = Date.now();
         ui.expanded.delete(ex.id);
         if (ui.open === ex.id) ui.open = null;
@@ -258,7 +277,14 @@ function onInput(e) {
   const ex = session && session.exercises.find(x => x.id === t.dataset.id);
   if (!ex) return;
   const v = t.value.replace(/[^0-9.]/g, '');
-  if (f === 'weight') ex.weight = v;
+  if (f === 'weight') {
+    ex.weight = v;
+    // Update the upcoming set tiles live without redrawing (keeps the keyboard open).
+    const card = t.closest('article');
+    card && card.querySelectorAll('.set-tile:not(.on) .set-vals').forEach(el => {
+      el.innerHTML = `<b>${ex.reps}</b> reps<br>${v === '' ? '—' : v + ' lb'}`;
+    });
+  }
   else if (f === 'set-weight') ex.sets[Number(t.dataset.i)].weight = v === '' ? null : v;
   else if (f === 'set-reps') ex.sets[Number(t.dataset.i)].reps = v === '' ? null : Number(v);
   save();
