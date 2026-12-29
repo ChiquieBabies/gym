@@ -53,10 +53,74 @@ cat.innerHTML = `<svg viewBox="0 0 200 170" width="150" aria-label="Cat">
   <p>Update test: if you can see this cat, the new version loaded.</p>`;
 document.body.insertBefore(cat, page);
 
+// ---- Updates -------------------------------------------------------------
+// The clock ticks because code that's already running updates it; it never asks the
+// server for new code. Home-screen apps on iPhone are frozen in the background, not
+// reloaded, so new versions only arrive when the app reloads. These make that happen.
+const loadedVersion = localStorage.getItem('gym.ver');
+let updateBar = null;
+async function latestVersion() {
+  try { return (await (await fetch('version.json', { cache: 'no-store' })).json()).v; } catch (e) { return null; }
+}
+function reloadKeepingPlace() {
+  try { sessionStorage.setItem('gym.scroll', String(window.scrollY)); } catch (e) { /* ignore */ }
+  location.reload();
+}
+async function checkForUpdate(reloadNow) {
+  const v = await latestVersion();
+  if (!v || !loadedVersion || v === loadedVersion) return;
+  if (reloadNow) { reloadKeepingPlace(); return; }
+  if (!updateBar) {
+    updateBar = document.createElement('button');
+    updateBar.type = 'button';
+    updateBar.className = 'update-bar';
+    updateBar.textContent = 'New version available · tap to update';
+    updateBar.addEventListener('click', reloadKeepingPlace);
+    document.body.appendChild(updateBar);
+  }
+}
+// Coming back to the app: update right away (your data is saved as you go).
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(true); });
+// While the app is open: check every 2 minutes and offer an update bar instead of
+// reloading in the middle of a set.
+setInterval(() => { if (document.visibilityState === 'visible') checkForUpdate(false); }, 120000);
+
+// ---- Pull down to refresh -----------------------------------------------
+const pull = document.createElement('div');
+pull.className = 'pull-refresh';
+pull.textContent = '↓ Pull to refresh';
+document.body.prepend(pull);
+let pullStart = null, pullDist = 0;
+const PULL_TRIGGER = 90;
+window.addEventListener('touchstart', e => {
+  pullStart = window.scrollY <= 0 && !(e.target.closest && e.target.closest('textarea, input')) ? e.touches[0].clientY : null;
+  pullDist = 0;
+}, { passive: true });
+window.addEventListener('touchmove', e => {
+  if (pullStart === null) return;
+  pullDist = Math.max(0, e.touches[0].clientY - pullStart);
+  if (pullDist <= 0) return;
+  const shown = Math.min(pullDist, 140);
+  pull.style.transform = `translate(-50%, ${shown - 60}px)`;
+  pull.style.opacity = String(Math.min(1, pullDist / PULL_TRIGGER));
+  pull.textContent = pullDist >= PULL_TRIGGER ? '↻ Release to refresh' : '↓ Pull to refresh';
+}, { passive: true });
+window.addEventListener('touchend', () => {
+  if (pullStart !== null && pullDist >= PULL_TRIGGER) {
+    pull.textContent = 'Refreshing…';
+    reloadKeepingPlace();
+  } else {
+    pull.style.transform = 'translate(-50%, -60px)';
+    pull.style.opacity = '0';
+  }
+  pullStart = null; pullDist = 0;
+});
+
 buildTabs();
 initTimer();
 requestPersistence();
 show(current());
+try { const y = Number(sessionStorage.getItem('gym.scroll')); if (y) { sessionStorage.removeItem('gym.scroll'); setTimeout(() => window.scrollTo(0, y), 50); } } catch (e) { /* ignore */ }
 
 // Re-render when coming back to the app (e.g. the next morning) so the day is right.
 document.addEventListener('visibilitychange', () => {

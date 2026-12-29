@@ -11,7 +11,7 @@ const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', '
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const niceDate = d => `${DAY[d.getDay()]} · ${MON[d.getMonth()]} ${d.getDate()}`;
 
-const ui = { open: null, editing: null, expanded: new Set(), adding: false, notes: new Set(), reviewing: false };
+const ui = { open: (() => { try { return sessionStorage.getItem('gym.open'); } catch (e) { return null; } })(), editing: null, expanded: new Set(), adding: false, notes: new Set(), reviewing: false };
 let root = null;
 let clockTimer = null;
 
@@ -296,6 +296,7 @@ function testBanner() {
 }
 
 function render() {
+  try { ui.open ? sessionStorage.setItem('gym.open', ui.open) : sessionStorage.removeItem('gym.open'); } catch (e) { /* ignore */ }
   const el = root;
   const now = today();
   const session = todaySession();
