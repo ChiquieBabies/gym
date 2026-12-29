@@ -56,14 +56,21 @@ function rowHTML(ex, todayKey) {
   const editing = ui.editing === ex.id;
   const cls = ['row', ex.done && 'done', ex.skipped && 'skipped'].filter(Boolean).join(' ');
   const bubbles = ex.sets.map((s, i) =>
-    `<button type="button" class="bubble ${s.done ? 'on' : ''}" data-action="set" data-id="${ex.id}" data-i="${i}" aria-label="Set ${i + 1}">${i + 1}</button>`).join('');
+    `<span class="bubble ${s.done ? 'on' : ''}" aria-label="Set ${i + 1}${s.done ? ' done' : ''}">${i + 1}</span>`).join('');
+  const doneCount = ex.sets.filter(s => s.done).length;
+  const allSets = doneCount === ex.sets.length;
+  const setControls = ex.done ? '' : `
+    <div class="set-controls">
+      ${doneCount ? `<button type="button" class="link" data-action="undo-set" data-id="${ex.id}">↶ Undo set</button>` : ''}
+      <button type="button" class="finish-set" data-action="finish-set" data-id="${ex.id}" ${allSets ? 'disabled' : ''}>${allSets ? 'All sets done' : `Finish set ${doneCount + 1} of ${ex.sets.length}`}</button>
+    </div>`;
 
   const perSet = expanded ? `<div class="sets-detail">${ex.sets.map((s, i) => `
       <div class="set-line">
         <span class="set-n">Set ${i + 1}</span>
         <label class="mini"><input inputmode="numeric" data-field="set-reps" data-id="${ex.id}" data-i="${i}" value="${s.reps ?? ''}" placeholder="${ex.reps}"><span>reps</span></label>
         <label class="mini"><input inputmode="decimal" data-field="set-weight" data-id="${ex.id}" data-i="${i}" value="${s.weight ?? ''}" placeholder="${ex.weight || '—'}"><span>lb</span></label>
-        <button type="button" class="bubble sm ${s.done ? 'on' : ''}" data-action="set" data-id="${ex.id}" data-i="${i}">✓</button>
+        <span class="bubble sm ${s.done ? 'on' : ''}">✓</span>
       </div>`).join('')}</div>` : '';
 
   const editor = editing ? `
@@ -92,6 +99,7 @@ function rowHTML(ex, todayKey) {
     </div>
     ${editor}
     <div class="bubbles">${bubbles}</div>
+    ${setControls}
     ${perSet}
     <div class="row-actions">
       <button type="button" class="link" data-action="expand" data-id="${ex.id}">${expanded ? 'Hide sets ▴' : 'Each set ▾'}</button>
@@ -175,10 +183,18 @@ function onClick(e) {
   let justFinished = false;
 
   switch (action) {
-    case 'set': {
-      const s = ex.sets[Number(b.dataset.i)];
-      s.done = !s.done;
-      if (s.done) startTimer(DEFAULT_REST_SECONDS);
+    case 'finish-set': {
+      // Always checks off the next set in order, so a stray tap can't untick one.
+      const next = ex.sets.find(s => !s.done);
+      if (!next) return;
+      next.done = true;
+      startTimer(DEFAULT_REST_SECONDS);
+      break;
+    }
+    case 'undo-set': {
+      const last = [...ex.sets].reverse().find(s => s.done);
+      if (!last) return;
+      last.done = false;
       break;
     }
     case 'edit': ui.editing = ui.editing === ex.id ? null : ex.id; break;

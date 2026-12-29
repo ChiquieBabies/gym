@@ -57,7 +57,15 @@ button { cursor: pointer; }
   background: transparent; font-weight: 700; color: var(--muted);
 }
 .bubble.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.bubble.sm { width: 40px; height: 40px; }
+.bubble { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; font-size: 15px; }
+.bubble.sm { width: 32px; height: 32px; }
+.set-controls { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.finish-set {
+  margin-left: auto; flex: 1; max-width: 260px; min-height: 56px; border-radius: 14px; border: 2px solid var(--accent);
+  background: transparent; color: var(--accent); font-weight: 800; font-size: 18px;
+}
+.finish-set:active { background: var(--accent); color: var(--accent-ink); }
+.finish-set:disabled { border-color: var(--line); color: var(--muted); }
 
 .editor { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 12px; padding: 10px; background: var(--card2); border-radius: 12px; }
 .stepper { display: flex; align-items: center; gap: 8px; }
