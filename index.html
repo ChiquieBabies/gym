@@ -42,7 +42,7 @@
       let v = '0';
       try { v = (await (await fetch('version.json', { cache: 'no-store' })).json()).v; localStorage.setItem('gym.ver', v); }
       catch (e) { v = localStorage.getItem('gym.ver') || '0'; }
-      const files = ['app', 'store', 'program', 'progress', 'timer', 'backup', 'weather',
+      const files = ['app', 'store', 'program', 'progress', 'timer', 'backup', 'weather', 'drivesync',
         'modules/workout', 'modules/nutrition', 'modules/bodystats'];
       const imports = {};
       for (const f of files) { const u = new URL('js/' + f + '.js', location.href).href; imports[u] = u + '?v=' + v; }

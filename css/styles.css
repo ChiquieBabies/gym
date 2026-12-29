@@ -272,3 +272,10 @@ button { cursor: pointer; }
 .tabs.single .tab { flex: 0 0 120px; }
 
 .app-version { text-align: center; color: var(--muted); font-size: 12px; opacity: 0.6; margin: 10px 0 0; }
+
+/* Google Drive sync */
+.drive-line { text-align: center; color: var(--muted); font-size: 13px; margin: 14px 0 0; }
+.drive-line .on { color: var(--accent); }
+.link.inline { padding: 0; font-size: 13px; color: var(--blue); }
+.drive-msg { text-align: center; color: var(--accent); font-size: 13px; margin: 6px 0 0; }
+.drive-form { margin-top: 14px; }

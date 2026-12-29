@@ -4,6 +4,7 @@ import { lastFor, lastNoteFor, summarize } from '../progress.js';
 import { startTimer } from '../timer.js';
 import { shareBackup, restoreFromFile } from '../backup.js';
 import { laDay, laDate, laTime, cachedWeather, loadWeather, weatherHTML } from '../weather.js';
+import { driveUrl, setDriveUrl, lastSync, pendingSync, validDriveUrl, syncToDrive, retryPendingSync } from '../drivesync.js';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -11,7 +12,7 @@ const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', '
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const niceDate = d => `${DAY[d.getDay()]} · ${MON[d.getMonth()]} ${d.getDate()}`;
 
-const ui = { open: (() => { try { return sessionStorage.getItem('gym.open'); } catch (e) { return null; } })(), editing: null, expanded: new Set(), adding: false, notes: new Set(), reviewing: false };
+const ui = { open: (() => { try { return sessionStorage.getItem('gym.open'); } catch (e) { return null; } })(), editing: null, expanded: new Set(), adding: false, notes: new Set(), reviewing: false, driveSetup: false, driveMsg: '' };
 let root = null;
 let clockTimer = null;
 
@@ -257,6 +258,23 @@ function summaryHTML(session) {
   </section>`;
 }
 
+function driveHTML() {
+  if (TEST_MODE) return '<p class="drive-line">Google Drive sync is off in test mode.</p>';
+  const url = driveUrl();
+  const when = lastSync() ? new Date(lastSync()).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  const msg = ui.driveMsg ? `<p class="drive-msg">${esc(ui.driveMsg)}</p>` : '';
+  if (ui.driveSetup) {
+    return `<form class="add-form drive-form" data-form="drive">
+      <p class="hint">Paste your Google Apps Script <b>Web app URL</b>. It's saved only on this phone.</p>
+      <input name="url" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(url)}" autocomplete="off" autocapitalize="off">
+      <div class="add-btns">${url ? '<button type="button" class="link" data-action="drive-off">Turn off</button>' : ''}<button type="button" class="link" data-action="drive-cancel">Cancel</button><button type="submit" class="done-btn">Save</button></div>
+    </form>${msg}`;
+  }
+  if (!url) return `<p class="drive-line">Google Drive sync: off · <button type="button" class="link inline" data-action="drive-setup">Set up</button></p>${msg}`;
+  return `<p class="drive-line">Google Drive sync: <b class="on">on</b>${pendingSync() ? ' · waiting to send' : (when ? ` · last sent ${esc(when)}` : '')}
+    · <button type="button" class="link inline" data-action="drive-sync">Send now</button> · <button type="button" class="link inline" data-action="drive-setup">Change</button></p>${msg}`;
+}
+
 function dataHTML() {
   return `
   <section class="data">
@@ -264,6 +282,7 @@ function dataHTML() {
     <button type="button" class="link" data-action="reset-today">Reset today</button>
     <label class="link">Restore backup<input type="file" accept="application/json,.json" data-field="restore" hidden></label>
   </section>
+  ${driveHTML()}
   <p class="app-version">App version ${esc(localStorage.getItem('gym.ver') || '?')}</p>`;
 }
 
@@ -404,9 +423,19 @@ function onClick(e) {
       }
       return;
     }
+    case 'drive-setup': ui.driveSetup = true; ui.driveMsg = ''; break;
+    case 'drive-cancel': ui.driveSetup = false; ui.driveMsg = ''; break;
+    case 'drive-off': setDriveUrl(''); ui.driveSetup = false; ui.driveMsg = 'Google Drive sync turned off.'; break;
+    case 'drive-sync':
+      ui.driveMsg = 'Sending…'; render();
+      syncToDrive(dateKey()).then(ok => { ui.driveMsg = ok ? 'Sent to Google Drive.' : 'Couldn\u2019t reach Google Drive. It will try again later.'; render(); });
+      return;
     case 'review': ui.reviewing = true; break;
     case 'review-done': ui.reviewing = false; break;
-    case 'close-day': session.closed = true; ui.reviewing = false; ui.open = null; break;
+    case 'close-day':
+      session.closed = true; ui.reviewing = false; ui.open = null;
+      save(); syncToDrive(session.date).then(() => render());
+      break;
     case 'edit': ui.editing = ui.editing === ex.id ? null : ex.id; break;
     case 'open':
       ui.open = ui.open === ex.id ? null : ex.id;
@@ -448,6 +477,7 @@ function onClick(e) {
   render();
   if (justFinished) {
     ui.reviewing = false; render();
+    syncToDrive(session.date);
     window.scrollTo({ top: 0, behavior: 'smooth' });
     shareBackup(); // share sheet with the backup file, straight from the tap
   }
@@ -484,6 +514,14 @@ function onChange(e) {
 }
 
 function onSubmit(e) {
+  if (e.target.dataset.form === 'drive') {
+    e.preventDefault();
+    const url = String(new FormData(e.target).get('url') || '').trim();
+    if (!validDriveUrl(url)) { ui.driveMsg = 'That doesn\u2019t look like an Apps Script Web app URL (it ends in /exec).'; render(); return; }
+    setDriveUrl(url); ui.driveSetup = false; ui.driveMsg = 'Checking…'; render();
+    syncToDrive(dateKey()).then(ok => { ui.driveMsg = ok ? 'Connected. Workouts will be sent to Google Drive.' : 'Saved, but couldn\u2019t reach it yet. Check the setup steps, then tap Send now.'; render(); });
+    return;
+  }
   if (e.target.dataset.form !== 'add') return;
   e.preventDefault();
   const fd = new FormData(e.target);
@@ -511,5 +549,5 @@ export default {
     }
     render();
   },
-  onResume() { render(); },
+  onResume() { retryPendingSync().then(render); render(); },
 };
