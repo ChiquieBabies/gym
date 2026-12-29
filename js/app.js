@@ -25,8 +25,8 @@ function show(mod) {
 }
 
 function buildTabs() {
-  // With a single page there's nothing to switch between, so hide the tab bar.
-  if (MODULES.length < 2) { tabs.remove(); document.body.classList.add('no-tabs'); return; }
+  // With a single page the tab sits alone in the center of the bar.
+  if (MODULES.length < 2) tabs.classList.add('single');
   for (const m of MODULES) {
     const b = document.createElement('button');
     b.type = 'button';

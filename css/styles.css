@@ -267,8 +267,8 @@ button { cursor: pointer; }
 .refresh-overlay { position: fixed; inset: 0; background: var(--bg); opacity: 0; pointer-events: none; z-index: 85; transition: opacity 220ms ease; }
 .refresh-overlay.on { opacity: 1; pointer-events: auto; }
 
-/* Single page: no tab bar */
-body.no-tabs { padding-bottom: calc(env(safe-area-inset-bottom) + 72px); }
-body.no-tabs .timer { bottom: calc(env(safe-area-inset-bottom) + 16px); }
+/* Single tab, centered */
+.tabs.single { justify-content: center; }
+.tabs.single .tab { flex: 0 0 120px; }
 
 .app-version { text-align: center; color: var(--muted); font-size: 12px; opacity: 0.6; margin: 10px 0 0; }
