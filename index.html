@@ -12,9 +12,20 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="icon" href="icons/icon-192.png">
-  <style>html,body{background:#0f1115;color:#f2f4f8;margin:0}.hidden{display:none}</style>
+  <style>html,body{background:#0f1115;color:#f2f4f8;margin:0}.hidden{display:none}
+    #refresh-splash{position:fixed;inset:0;background:#0f1115;z-index:95;display:flex;align-items:center;justify-content:center;transition:opacity 300ms ease}
+    #refresh-splash.out{opacity:0}</style>
 </head>
 <body>
+  <script>
+    // Continue the pull-to-refresh animation across the reload so the screen doesn't flicker.
+    try {
+      if (sessionStorage.getItem('gym.refreshing')) {
+        var r = '<rect x="44" y="35" width="112" height="10" rx="3"/><rect x="34" y="20" width="12" height="40" rx="3"/><rect x="18" y="10" width="16" height="60" rx="4"/><rect x="154" y="20" width="12" height="40" rx="3"/><rect x="166" y="10" width="16" height="60" rx="4"/>';
+        document.write('<div id="refresh-splash"><div style="width:200px;transform:translateY(-1px)"><svg viewBox="0 0 200 80" width="200" height="80"><g fill="#38bdf8">' + r + '</g><g fill="none" stroke="#7dd3fc" stroke-width="3">' + r + '</g></svg><div style="height:3px;width:240px;margin:2px 0 0 -20px;border-radius:3px;background:rgba(125,211,252,0.5)"></div></div></div>');
+      }
+    } catch (e) {}
+  </script>
   <main id="page"></main>
   <div id="timer" class="timer hidden" aria-live="polite">
     <span class="timer-label">Rest</span>

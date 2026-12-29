@@ -254,8 +254,15 @@ button { cursor: pointer; }
 .close-day-btn { max-width: none; min-height: 72px; font-size: 22px; margin-top: auto; }
 .start-btn.completed-btn, .start-btn:disabled { background: var(--card2); color: var(--muted); border: 1px solid var(--line); cursor: default; }
 
-/* Pull to refresh + update bar */
-.pull-refresh { position: fixed; top: calc(env(safe-area-inset-top) + 6px); left: 50%; transform: translate(-50%, -60px); opacity: 0;
-  background: var(--card2); border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; font-size: 14px; color: var(--text); z-index: 60; transition: opacity 120ms; pointer-events: none; }
+/* Update bar */
 .update-bar { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 8px); z-index: 60;
   border: 0; border-radius: 999px; padding: 12px 18px; background: var(--blue); color: #06162b; font-weight: 800; font-size: 15px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
+
+/* Pull-to-refresh dumbbell */
+.pull-db { position: fixed; top: 0; left: 50%; transform: translate(-50%, -100px); opacity: 0; z-index: 90; pointer-events: none; width: 200px; }
+.pull-db svg { display: block; transform-origin: 50% 100%; filter: drop-shadow(0 0 0 rgba(56,189,248,0)); transition: filter 150ms; }
+.pull-db.ready svg { filter: drop-shadow(0 0 10px rgba(56,189,248,0.7)); }
+.db-floor { height: 3px; margin: 2px auto 0; width: 0; border-radius: 3px; background: rgba(125,211,252,0.5); transition: width 250ms ease; }
+.pull-db.landed .db-floor { width: 240px; margin-left: -20px; }
+.refresh-overlay { position: fixed; inset: 0; background: var(--bg); opacity: 0; pointer-events: none; z-index: 85; transition: opacity 220ms ease; }
+.refresh-overlay.on { opacity: 1; pointer-events: auto; }
