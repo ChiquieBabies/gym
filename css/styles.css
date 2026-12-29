@@ -253,3 +253,7 @@ button { cursor: pointer; }
 .back-link { align-self: center; margin-bottom: 8px; }
 .close-day-btn { max-width: none; min-height: 72px; font-size: 22px; margin-top: auto; }
 .start-btn.completed-btn, .start-btn:disabled { background: var(--card2); color: var(--muted); border: 1px solid var(--line); cursor: default; }
+
+/* TEMP update-test cat */
+.test-cat { text-align: center; padding: 12px 14px 0; }
+.test-cat p { margin: 4px 0 0; color: #fbbf24; font-weight: 700; font-size: 15px; }
