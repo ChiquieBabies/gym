@@ -22,20 +22,39 @@ export function shareBackup() {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
+const nice = d => d.toLocaleDateString('en-US', { timeZone: 'America/Los_Angeles', month: 'long', day: 'numeric', year: 'numeric' });
+const niceKey = k => { const [y, m, d] = k.split('-').map(Number); return nice(new Date(y, m - 1, d, 12)); };
+
+// True if anything has been logged today on this device.
+function hasDataToday() {
+  const s = getDB().sessions[dateKey()];
+  return !!s && s.exercises.some(e => e.done || e.skipped || e.sets.some(x => x.done));
+}
+
 export function restoreFromFile(file, onDone) {
   const reader = new FileReader();
   reader.onload = () => {
+    let data;
     try {
-      const data = JSON.parse(reader.result);
-      if (!data.sessions) throw new Error('bad');
-      const n = Object.keys(data.sessions).length;
-      if (!confirm(`Restore ${n} saved workout day(s) from this backup? This replaces the history on this device.`)) return;
-      delete data.exportedAt;
-      replaceDB(data);
-      onDone && onDone();
+      data = JSON.parse(reader.result);
+      if (!data || !data.sessions) throw new Error('bad');
     } catch (e) {
       alert('That file isn\u2019t a gym backup.');
+      return;
     }
+    const days = Object.keys(data.sessions).sort();
+    const lastWorkout = days.length ? niceKey(days[days.length - 1]) : null;
+    const savedOn = data.exportedAt ? nice(new Date(data.exportedAt)) : lastWorkout;
+    const detail = `${days.length} workout day(s)${lastWorkout ? `, last workout ${lastWorkout}` : ''}`;
+    const today = nice(new Date());
+
+    const msg = hasDataToday()
+      ? `You already have data logged today (${today}). Restoring replaces everything on this device with the backup saved ${savedOn} (${detail}). Continue?`
+      : `No data found for today (${today}). Would you like to restore data from ${savedOn}? (${detail})`;
+    if (!confirm(msg)) return;
+    delete data.exportedAt;
+    replaceDB(data);
+    onDone && onDone();
   };
   reader.readAsText(file);
 }
