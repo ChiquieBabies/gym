@@ -266,3 +266,7 @@ button { cursor: pointer; }
 .pull-db.landed .db-floor { width: 240px; margin-left: -20px; }
 .refresh-overlay { position: fixed; inset: 0; background: var(--bg); opacity: 0; pointer-events: none; z-index: 85; transition: opacity 220ms ease; }
 .refresh-overlay.on { opacity: 1; pointer-events: auto; }
+
+/* Single page: no tab bar */
+body.no-tabs { padding-bottom: calc(env(safe-area-inset-bottom) + 72px); }
+body.no-tabs .timer { bottom: calc(env(safe-area-inset-bottom) + 16px); }

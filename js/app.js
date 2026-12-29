@@ -1,12 +1,11 @@
 // App shell. Each page is a self-contained module with { id, title, icon, render(el) }.
 // To add a page later, create js/modules/<name>.js and add it to MODULES.
 import workout from './modules/workout.js';
-import nutrition from './modules/nutrition.js';
-import bodystats from './modules/bodystats.js';
+// Nutrition and Body Stats are paused for now (files kept in js/modules for later).
 import { initTimer } from './timer.js';
 import { requestPersistence } from './store.js';
 
-const MODULES = [workout, nutrition, bodystats];
+const MODULES = [workout];
 const TAB_KEY = 'gym.tab';
 
 const page = document.getElementById('page');
@@ -26,6 +25,8 @@ function show(mod) {
 }
 
 function buildTabs() {
+  // With a single page there's nothing to switch between, so hide the tab bar.
+  if (MODULES.length < 2) { tabs.remove(); document.body.classList.add('no-tabs'); return; }
   for (const m of MODULES) {
     const b = document.createElement('button');
     b.type = 'button';
