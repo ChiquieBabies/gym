@@ -96,19 +96,24 @@ function rowHTML(ex, todayKey) {
   }
 
   const forSet = activeIdx >= 0 ? `<p class="for-set">Set ${activeIdx + 1}</p>` : '';
+  const editor = ui.editing === ex.id ? `
+    <div class="editor">
+      <div class="stepper"><span>Sets</span>
+        <button type="button" data-action="sets-" data-id="${ex.id}">−</button><b>${ex.sets.length}</b><button type="button" data-action="sets+" data-id="${ex.id}">+</button></div>
+      <div class="stepper"><span>Reps</span>
+        <button type="button" data-action="reps-" data-id="${ex.id}">−</button><b>${ex.reps}</b><button type="button" data-action="reps+" data-id="${ex.id}">+</button></div>
+      <button type="button" class="link" data-action="edit" data-id="${ex.id}">Close</button>
+    </div>` : '';
   const controls = ex.done ? '' : `
     ${forSet}
-    <div class="controls">
-      <div class="stepper-row"><span class="lbl">Sets</span>
-        <button type="button" data-action="sets-" data-id="${ex.id}" aria-label="Fewer sets">−</button>
-        <b>${ex.sets.length}</b>
-        <button type="button" data-action="sets+" data-id="${ex.id}" aria-label="More sets">+</button></div>
-      <div class="stepper-row"><span class="lbl">Reps</span>
-        <button type="button" data-action="reps-" data-id="${ex.id}" aria-label="Fewer reps">−</button>
-        <b>${ex.reps}</b>
-        <button type="button" data-action="reps+" data-id="${ex.id}" aria-label="More reps">+</button></div>
-      <label class="weight"><span class="lbl">Weight</span><input inputmode="decimal" data-field="weight" data-id="${ex.id}" value="${esc(ex.weight)}" placeholder="—"><span>lb</span></label>
-    </div>`;
+    <div class="row-mid">
+      <button type="button" class="scheme" data-action="edit" data-id="${ex.id}">
+        <span class="scheme-line"><b>${ex.sets.length}</b> sets</span>
+        <span class="scheme-line"><b>${ex.reps}</b> reps</span>
+      </button>
+      <label class="weight"><input inputmode="decimal" data-field="weight" data-id="${ex.id}" value="${esc(ex.weight)}" placeholder="weight"><span>lb</span></label>
+    </div>
+    ${editor}`;
 
   return `
   <article class="${cls}">
@@ -224,6 +229,7 @@ function onClick(e) {
       last.reps = null; last.weight = null;
       break;
     }
+    case 'edit': ui.editing = ui.editing === ex.id ? null : ex.id; break;
     case 'open':
       ui.open = ui.open === ex.id ? null : ex.id;
       ui.editing = null;
