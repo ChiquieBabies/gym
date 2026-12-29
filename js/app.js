@@ -37,21 +37,6 @@ function buildTabs() {
   }
 }
 
-// TEMP: update test. A cat at the top of every page (remove after the test).
-const cat = document.createElement('div');
-cat.className = 'test-cat';
-cat.innerHTML = `<svg viewBox="0 0 200 170" width="150" aria-label="Cat">
-  <polygon points="45,70 60,15 90,55" fill="#f59e0b"/><polygon points="155,70 140,15 110,55" fill="#f59e0b"/>
-  <polygon points="55,62 63,32 80,55" fill="#fcd9a8"/><polygon points="145,62 137,32 120,55" fill="#fcd9a8"/>
-  <ellipse cx="100" cy="95" rx="65" ry="58" fill="#f59e0b"/>
-  <ellipse cx="75" cy="88" rx="11" ry="14" fill="#fff"/><ellipse cx="125" cy="88" rx="11" ry="14" fill="#fff"/>
-  <ellipse cx="77" cy="90" rx="5" ry="9" fill="#111"/><ellipse cx="123" cy="90" rx="5" ry="9" fill="#111"/>
-  <polygon points="93,110 107,110 100,118" fill="#f472b6"/>
-  <path d="M100 118 q-8 10 -18 4 M100 118 q8 10 18 4" stroke="#111" stroke-width="3" fill="none" stroke-linecap="round"/>
-  <g stroke="#111" stroke-width="2.5" stroke-linecap="round"><line x1="40" y1="108" x2="80" y2="112"/><line x1="40" y1="122" x2="80" y2="118"/>
-  <line x1="160" y1="108" x2="120" y2="112"/><line x1="160" y1="122" x2="120" y2="118"/></g></svg>
-  <p>Update test: if you can see this cat, the new version loaded.</p>`;
-document.body.insertBefore(cat, page);
 
 // ---- Updates -------------------------------------------------------------
 // The clock ticks because code that's already running updates it; it never asks the
