@@ -4,7 +4,7 @@ import { lastFor, lastNoteFor, summarize } from '../progress.js';
 import { startTimer } from '../timer.js';
 import { shareBackup, restoreFromFile } from '../backup.js';
 import { laDay, laDate, laTime, cachedWeather, loadWeather, weatherHTML } from '../weather.js';
-import { driveUrl, setDriveUrl, lastSync, pendingSync, validDriveUrl, syncToDrive, retryPendingSync } from '../drivesync.js';
+import { driveUrl, setDriveUrl, lastSync, pendingSync, validDriveUrl, syncToDrive, retryPendingSync, lastSyncError } from '../drivesync.js';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -428,7 +428,7 @@ function onClick(e) {
     case 'drive-off': setDriveUrl(''); ui.driveSetup = false; ui.driveMsg = 'Google Drive sync turned off.'; break;
     case 'drive-sync':
       ui.driveMsg = 'Sending…'; render();
-      syncToDrive(dateKey()).then(ok => { ui.driveMsg = ok ? 'Sent to Google Drive.' : 'Couldn\u2019t reach Google Drive. It will try again later.'; render(); });
+      syncToDrive(dateKey()).then(ok => { ui.driveMsg = ok ? 'Sent to Google Drive.' : (lastSyncError() === 'Wrong sync key' ? 'Drive refused this phone\u2019s key. If you switched phones, run resetKey in the script.' : 'Couldn\u2019t reach Google Drive. It will try again later.'); render(); });
       return;
     case 'review': ui.reviewing = true; break;
     case 'review-done': ui.reviewing = false; break;

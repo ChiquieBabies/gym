@@ -6,11 +6,27 @@ import { getDB, dateKey, TEST_MODE } from './store.js';
 const URL_KEY = 'gym.driveUrl';
 const LAST_KEY = 'gym.driveLast';
 const PENDING_KEY = 'gym.drivePending';
+const SECRET_KEY = 'gym.driveKey';
+
+// A private random key made on this phone. The Drive script locks to it on the first
+// upload and refuses uploads without it, so the URL alone isn't enough.
+function syncKey() {
+  let k = localStorage.getItem(SECRET_KEY);
+  if (!k) {
+    const b = new Uint8Array(24);
+    crypto.getRandomValues(b);
+    k = Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem(SECRET_KEY, k);
+  }
+  return k;
+}
 
 export const driveUrl = () => { try { return localStorage.getItem(URL_KEY) || ''; } catch (e) { return ''; } };
 export function setDriveUrl(u) {
   if (u) localStorage.setItem(URL_KEY, u.trim()); else { localStorage.removeItem(URL_KEY); localStorage.removeItem(PENDING_KEY); }
 }
+let lastError = '';
+export const lastSyncError = () => lastError;
 export const lastSync = () => Number(localStorage.getItem(LAST_KEY)) || 0;
 export const pendingSync = () => localStorage.getItem(PENDING_KEY);
 export const validDriveUrl = u => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test((u || '').trim());
@@ -20,7 +36,8 @@ export async function syncToDrive(day = dateKey()) {
   const url = driveUrl();
   if (!url || TEST_MODE) return false;
   const db = getDB();
-  const payload = { app: 'gym', date: day, session: db.sessions[day] || null, backup: { ...db, exportedAt: new Date().toISOString() } };
+  const payload = { app: 'gym', key: syncKey(), date: day, session: db.sessions[day] || null, backup: { ...db, exportedAt: new Date().toISOString() } };
+  lastError = '';
   try {
     const res = await fetch(url, {
       method: 'POST',
@@ -28,7 +45,7 @@ export async function syncToDrive(day = dateKey()) {
       body: JSON.stringify(payload),
     });
     const out = await res.json();
-    if (!out.ok) throw new Error(out.error || 'Drive refused');
+    if (!out.ok) { lastError = out.error || 'Drive refused'; throw new Error(lastError); }
     localStorage.setItem(LAST_KEY, String(Date.now()));
     localStorage.removeItem(PENDING_KEY);
     return true;
