@@ -11,7 +11,7 @@ const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', '
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const niceDate = d => `${DAY[d.getDay()]} · ${MON[d.getMonth()]} ${d.getDate()}`;
 
-const ui = { open: null, editing: null, expanded: new Set(), adding: false, notes: new Set() };
+const ui = { open: null, editing: null, expanded: new Set(), adding: false, notes: new Set(), reviewing: false };
 let root = null;
 let clockTimer = null;
 
@@ -267,7 +267,7 @@ function dataHTML() {
 }
 
 // Start screen: shown until the day's split button is tapped (once a day).
-function startHTML(now, plan) {
+function startHTML(now, plan, completed) {
   const nx = plan ? null : nextWorkout(now);
   return `
     <section class="start">
@@ -275,7 +275,9 @@ function startHTML(now, plan) {
       <p class="start-date">${laDate(now)}</p>
       <p class="start-time" id="la-clock">${laTime(now)}</p>
       <div class="weather" id="weather">${weatherHTML(cachedWeather())}</div>
-      ${plan && plan.cardio
+      ${completed
+        ? `<button type="button" class="start-btn completed-btn" disabled>Completed</button>`
+        : plan && plan.cardio
         ? `<p class="choose-label">Cardio day · pick one</p>
            <div class="cardio-choices">
              <button type="button" class="start-btn" data-action="start" data-choice="jumprope">Jump Rope</button>
@@ -299,8 +301,9 @@ function render() {
   const session = todaySession();
   clearInterval(clockTimer);
 
-  if (!session) {
-    el.innerHTML = testBanner() + startHTML(now, planFor(now)) + dataHTML();
+  // After "Completed Today's Workout": back to the start screen with a grayed-out Completed button.
+  if (!session || session.closed) {
+    el.innerHTML = testBanner() + startHTML(now, planFor(now), !!(session && session.closed)) + dataHTML();
     clockTimer = setInterval(() => {
       const c = document.getElementById('la-clock');
       if (c) c.textContent = laTime(new Date()); else clearInterval(clockTimer);
@@ -312,13 +315,25 @@ function render() {
     return;
   }
 
+  // Everything finished: the summary takes the whole screen, exercises hidden.
+  if (session.finished && !ui.reviewing) {
+    el.innerHTML = testBanner() + `
+      <header class="page-head"><p class="date date-center">${niceDate(now)}</p><h1>${esc(session.split)}</h1></header>
+      <div class="summary-screen">
+        ${summaryHTML(session)}
+        <button type="button" class="link back-link" data-action="review">← Back to exercises</button>
+        <button type="button" class="start-btn close-day-btn" data-action="close-day">Completed Today's Workout</button>
+      </div>`;
+    return;
+  }
+
   const active = session.exercises.filter(e => !e.done && !e.skipped);
   const finishedRows = session.exercises.filter(e => e.done || e.skipped)
     .sort((a, b) => (a.doneAt || 0) - (b.doneAt || 0));
 
   el.innerHTML = testBanner() + `
     <header class="page-head"><p class="date date-center">${niceDate(now)}</p><h1>${esc(session.split)}</h1></header>
-    ${session.finished ? summaryHTML(session) : ''}
+    ${session.finished ? `<button type="button" class="secondary" data-action="review-done">View summary</button>` : ''}
     <section class="list">${[...active, ...finishedRows].map(e => rowHTML(e, session.date)).join('')}</section>
     ${ui.adding ? `
       <form class="add-form" data-form="add">
@@ -387,6 +402,9 @@ function onClick(e) {
       }
       return;
     }
+    case 'review': ui.reviewing = true; break;
+    case 'review-done': ui.reviewing = false; break;
+    case 'close-day': session.closed = true; ui.reviewing = false; ui.open = null; break;
     case 'edit': ui.editing = ui.editing === ex.id ? null : ex.id; break;
     case 'open':
       ui.open = ui.open === ex.id ? null : ex.id;
@@ -418,7 +436,7 @@ function onClick(e) {
     case 'reset-today': {
       if (!confirm('Clear everything logged today and start this workout over?')) return;
       delete getDB().sessions[dateKey()];
-      ui.open = null; ui.editing = null; ui.expanded.clear(); ui.adding = false;
+      ui.open = null; ui.editing = null; ui.expanded.clear(); ui.adding = false; ui.reviewing = false;
       save(); render();
       return;
     }
@@ -427,6 +445,7 @@ function onClick(e) {
   save();
   render();
   if (justFinished) {
+    ui.reviewing = false; render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
     shareBackup(); // share sheet with the backup file, straight from the tap
   }
