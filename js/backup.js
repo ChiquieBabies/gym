@@ -1,4 +1,4 @@
-import { getDB, replaceDB, dateKey } from './store.js';
+import { getDB, replaceDB, dateKey, now } from './store.js';
 
 function backupFile() {
   const json = JSON.stringify({ ...getDB(), exportedAt: new Date().toISOString() }, null, 2);
@@ -46,7 +46,7 @@ export function restoreFromFile(file, onDone) {
     const lastWorkout = days.length ? niceKey(days[days.length - 1]) : null;
     const savedOn = data.exportedAt ? nice(new Date(data.exportedAt)) : lastWorkout;
     const detail = `${days.length} workout day(s)${lastWorkout ? `, last workout ${lastWorkout}` : ''}`;
-    const today = nice(new Date());
+    const today = nice(now());
 
     const msg = hasDataToday()
       ? `You already have data logged today (${today}). Restoring replaces everything on this device with the backup saved ${savedOn} (${detail}). Continue?`

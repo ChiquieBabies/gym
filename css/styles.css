@@ -221,3 +221,12 @@ button { cursor: pointer; }
 .history { display: flex; flex-direction: column; gap: 8px; }
 .hist-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 15px; }
 .muted { color: var(--muted); font-size: 14px; }
+
+/* Cardio days */
+.choose-label { margin: 0 0 10px; color: var(--muted); font-size: 14px; text-transform: uppercase; letter-spacing: 0.08em; }
+.cardio-choices { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 12px; }
+.cardio-choices .start-btn { min-height: 76px; font-size: 24px; }
+.cardio-plan { margin: 10px 0 0; font-size: 17px; }
+.cardio-note { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
+.swim-btn { margin-top: 14px; min-height: 76px; font-size: 20px; max-width: none; }
+.test-banner { margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; background: #3b2f0b; color: #fcd34d; font-size: 13px; font-weight: 700; text-align: center; }

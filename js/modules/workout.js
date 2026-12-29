@@ -1,5 +1,5 @@
-import { getDB, save, dateKey } from '../store.js';
-import { planFor, nextWorkout, DEFAULT_SETS, DEFAULT_REPS, DEFAULT_REST_SECONDS } from '../program.js';
+import { getDB, save, dateKey, now as today, TEST_MODE, TEST_DAY_NAME } from '../store.js';
+import { planFor, nextWorkout, CARDIO, DEFAULT_SETS, DEFAULT_REPS, DEFAULT_REST_SECONDS } from '../program.js';
 import { lastFor, summarize } from '../progress.js';
 import { startTimer } from '../timer.js';
 import { shareBackup, restoreFromFile } from '../backup.js';
@@ -24,6 +24,20 @@ function makeExercise(name, sets, reps) {
   };
 }
 
+function makeCardio(item) {
+  return {
+    id: uid(), kind: 'cardio', name: item.name, work: item.work, rest: item.rest, note: item.note,
+    reps: null, weight: '',
+    sets: Array.from({ length: item.rounds }, () => ({ reps: null, weight: null, done: false })),
+    done: false, skipped: false, doneAt: null,
+  };
+}
+
+function makeSwim() {
+  return { id: uid(), kind: 'swim', name: 'Swim', reps: null, weight: '',
+    sets: [{ reps: null, weight: null, done: false }], done: false, skipped: false, doneAt: null };
+}
+
 // A session counts as started once the day's start button was tapped
 // (or, for days saved before that button existed, once anything was logged).
 function isStarted(sess) {
@@ -36,18 +50,28 @@ function todaySession() {
   return isStarted(sess) ? sess : null;
 }
 
-// Called by the big split button: creates today's workout from the weekly program.
-function startSession() {
-  const now = new Date();
+// Called by the big start button(s): creates today's workout from the weekly program.
+// On cardio days `choice` is jumprope, run or swim, and only one can be picked per day.
+function startSession(choice) {
+  const now = today();
   const key = dateKey(now);
   const db = getDB();
   const plan = planFor(now);
   if (!plan) return null;
-  if (!db.sessions[key]) {
-    db.sessions[key] = {
-      date: key, split: plan.split, finished: false,
-      exercises: plan.exercises.map(e => makeExercise(e.name, e.sets, e.reps)),
-    };
+  if (!isStarted(db.sessions[key])) {
+    if (plan.cardio) {
+      const opt = CARDIO[choice];
+      if (!opt) return null;
+      db.sessions[key] = {
+        date: key, split: `Cardio · ${opt.label}`, cardio: choice, finished: false,
+        exercises: choice === 'swim' ? [makeSwim()] : opt.items.map(makeCardio),
+      };
+    } else {
+      db.sessions[key] = {
+        date: key, split: plan.split, finished: false,
+        exercises: plan.exercises.map(e => makeExercise(e.name, e.sets, e.reps)),
+      };
+    }
   }
   db.sessions[key].started = true;
   save();
@@ -110,6 +134,39 @@ function rowHTML(ex, todayKey) {
       <button type="button" class="chip" data-action="unskip" data-id="${ex.id}">Skipped · undo</button></div></article>`;
   }
 
+  if (ex.kind === 'swim') {
+    return `
+    <article class="${cls}">
+      <div class="row-top"><button type="button" class="card-title" data-action="open" data-id="${ex.id}"><h3>Swim</h3></button></div>
+      <p class="cardio-note">Swim at a steady pace for at least 30 minutes.</p>
+      ${ex.done
+        ? `<div class="row-actions"><button type="button" class="done-btn" data-action="done" data-id="${ex.id}">Undo</button></div>`
+        : `<button type="button" class="start-btn swim-btn" data-action="done" data-id="${ex.id}">Completed swim for at least 30 min</button>`}
+    </article>`;
+  }
+
+  if (ex.kind === 'cardio') {
+    const rounds = ex.sets.length;
+    const tiles = ex.sets.map((st, i) => `<div class="set-tile ${st.done ? 'on' : (i === activeIdx && !ex.done ? 'active' : '')}"><span class="bubble ${st.done ? 'on' : ''}">${i + 1}</span></div>`).join('');
+    const btn = ex.done ? '' : `
+      <div class="set-controls">
+        ${doneCount ? `<button type="button" class="link" data-action="undo-set" data-id="${ex.id}">↶ Undo round</button>` : ''}
+        <button type="button" class="finish-set" data-action="finish-set" data-id="${ex.id}" ${allSets ? 'disabled' : ''}>${allSets ? 'All rounds done' : (rounds === 1 ? 'Finish' : `Finish round ${doneCount + 1} of ${rounds}`)}</button>
+      </div>`;
+    return `
+    <article class="${cls}">
+      <div class="row-top"><button type="button" class="card-title" data-action="open" data-id="${ex.id}"><h3>${esc(ex.name)}</h3></button></div>
+      <p class="cardio-plan"><b>${rounds > 1 ? `${rounds} rounds` : '1 round'}</b> · ${esc(ex.work)}${ex.rest ? ` · ${ex.rest} s rest` : ''}</p>
+      ${ex.note ? `<p class="cardio-note">${esc(ex.note)}</p>` : ''}
+      ${rounds > 1 ? `<div class="set-tiles">${tiles}</div>` : ''}
+      ${btn}
+      <div class="row-actions">
+        ${ex.done ? '' : `<button type="button" class="link" data-action="skip" data-id="${ex.id}">Skip</button>`}
+        <button type="button" class="done-btn" data-action="done" data-id="${ex.id}">${ex.done ? 'Undo' : 'Done ✓'}</button>
+      </div>
+    </article>`;
+  }
+
   const forSet = activeIdx >= 0 ? `<p class="for-set">Set ${activeIdx + 1}</p>` : '';
   const editor = ui.editing === ex.id ? `
     <div class="editor">
@@ -149,6 +206,17 @@ function rowHTML(ex, todayKey) {
 }
 
 function summaryHTML(session) {
+  if (session.cardio) {
+    const done = session.exercises.filter(e => e.done).length;
+    const total = session.exercises.length;
+    return `
+    <section class="summary tone-up">
+      <h2>Cardio complete</h2>
+      <p class="headline">${session.cardio === 'swim' ? 'Swam 30+ minutes.' : `${esc(CARDIO[session.cardio].label)}: ${done} of ${total} done.`}</p>
+      ${session.cardio === 'swim' ? '' : `<ul>${session.exercises.map(e => `<li class="k-${e.done ? 'up' : 'skipped'}"><span class="k">${e.done ? '✓' : '–'}</span><b>${esc(e.name)}</b><span>${e.done ? `${e.sets.filter(x => x.done).length} of ${e.sets.length} round(s)` : 'Skipped'}</span></li>`).join('')}</ul>`}
+      <button type="button" class="secondary" data-action="backup">Save backup again</button>
+    </section>`;
+  }
   const s = summarize(session);
   const icon = { up: '▲', same: '●', down: '▼', new: '★', skipped: '–' };
   return `
@@ -179,21 +247,32 @@ function startHTML(now, plan) {
       <p class="start-date">${laDate(now)}</p>
       <p class="start-time" id="la-clock">${laTime(now)}</p>
       <div class="weather" id="weather">${weatherHTML(cachedWeather())}</div>
-      ${plan
+      ${plan && plan.cardio
+        ? `<p class="choose-label">Cardio day · pick one</p>
+           <div class="cardio-choices">
+             <button type="button" class="start-btn" data-action="start" data-choice="jumprope">Jump Rope</button>
+             <button type="button" class="start-btn" data-action="start" data-choice="run">Run</button>
+             <button type="button" class="start-btn" data-action="start" data-choice="swim">Swim</button>
+           </div>`
+        : plan
         ? `<button type="button" class="start-btn" data-action="start">${esc(plan.split)}</button>`
         : `<div class="rest"><p class="rest-title">Rest day</p>
              ${nx ? `<p class="next">Next: <b>${DAY[nx.date.getDay()]}</b> · ${esc(nx.plan.split)}</p>` : ''}</div>`}
     </section>`;
 }
 
+function testBanner() {
+  return TEST_MODE ? `<p class="test-banner">TEST MODE · pretending it's ${TEST_DAY_NAME} · separate test data</p>` : '';
+}
+
 function render() {
   const el = root;
-  const now = new Date();
+  const now = today();
   const session = todaySession();
   clearInterval(clockTimer);
 
   if (!session) {
-    el.innerHTML = startHTML(now, planFor(now)) + dataHTML();
+    el.innerHTML = testBanner() + startHTML(now, planFor(now)) + dataHTML();
     clockTimer = setInterval(() => {
       const c = document.getElementById('la-clock');
       if (c) c.textContent = laTime(new Date()); else clearInterval(clockTimer);
@@ -209,7 +288,7 @@ function render() {
   const finishedRows = session.exercises.filter(e => e.done || e.skipped)
     .sort((a, b) => (a.doneAt || 0) - (b.doneAt || 0));
 
-  el.innerHTML = `
+  el.innerHTML = testBanner() + `
     <header class="page-head"><p class="date">${niceDate(now)}</p><h1>${esc(session.split)}</h1></header>
     ${session.finished ? summaryHTML(session) : ''}
     <section class="list">${[...active, ...finishedRows].map(e => rowHTML(e, session.date)).join('')}</section>
@@ -238,7 +317,7 @@ function onClick(e) {
   if (!b || !root.contains(b)) return;
   const action = b.dataset.action;
   if (action === 'start') {
-    startSession();
+    startSession(b.dataset.choice);
     window.scrollTo({ top: 0 });
     render();
     return;
@@ -256,7 +335,8 @@ function onClick(e) {
       next.done = true;
       next.reps = ex.reps;
       next.weight = ex.weight === '' ? null : ex.weight;
-      startTimer(DEFAULT_REST_SECONDS);
+      const rest = ex.rest ?? DEFAULT_REST_SECONDS;
+      if (rest > 0) startTimer(rest);
       break;
     }
     case 'undo-set': {
