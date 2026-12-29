@@ -270,3 +270,5 @@ button { cursor: pointer; }
 /* Single page: no tab bar */
 body.no-tabs { padding-bottom: calc(env(safe-area-inset-bottom) + 72px); }
 body.no-tabs .timer { bottom: calc(env(safe-area-inset-bottom) + 16px); }
+
+.app-version { text-align: center; color: var(--muted); font-size: 12px; opacity: 0.6; margin: 10px 0 0; }

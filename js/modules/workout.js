@@ -263,7 +263,8 @@ function dataHTML() {
     <button type="button" class="link" data-action="backup">Save backup</button>
     <button type="button" class="link" data-action="reset-today">Reset today</button>
     <label class="link">Restore backup<input type="file" accept="application/json,.json" data-field="restore" hidden></label>
-  </section>`;
+  </section>
+  <p class="app-version">App version ${esc(localStorage.getItem('gym.ver') || '?')}</p>`;
 }
 
 // Start screen: shown until the day's split button is tapped (once a day).
