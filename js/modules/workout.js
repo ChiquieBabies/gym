@@ -10,7 +10,7 @@ const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', '
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const niceDate = d => `${DAY[d.getDay()]} · ${MON[d.getMonth()]} ${d.getDate()}`;
 
-const ui = { editing: null, expanded: new Set(), adding: false };
+const ui = { open: null, editing: null, expanded: new Set(), adding: false };
 let root = null;
 
 function makeExercise(name, sets, reps) {
@@ -82,6 +82,14 @@ function rowHTML(ex, todayKey) {
       <button type="button" class="link" data-action="edit" data-id="${ex.id}">Close</button>
     </div>` : '';
 
+  // Cards are collapsed to just the name until tapped; one card open at a time.
+  if (!ex.skipped && ui.open !== ex.id) {
+    return `<article class="${cls} collapsed">
+      <button type="button" class="card-head" data-action="open" data-id="${ex.id}">
+        <h3>${esc(ex.name)}</h3><span class="chev">${ex.done ? '✓' : '›'}</span>
+      </button></article>`;
+  }
+
   if (ex.skipped) {
     return `<article class="${cls}"><div class="row-top"><h3>${esc(ex.name)}</h3>
       <button type="button" class="chip" data-action="unskip" data-id="${ex.id}">Skipped · undo</button></div></article>`;
@@ -90,7 +98,7 @@ function rowHTML(ex, todayKey) {
   return `
   <article class="${cls}">
     <div class="row-top">
-      <h3>${esc(ex.name)}</h3>
+      <button type="button" class="card-title" data-action="open" data-id="${ex.id}"><h3>${esc(ex.name)}</h3></button>
       <div class="last" title="Last time"><span class="last-label">Last</span><span class="last-val">${lastText(last)}</span></div>
     </div>
     <div class="row-mid">
@@ -126,6 +134,7 @@ function dataHTML() {
   return `
   <section class="data">
     <button type="button" class="link" data-action="backup">Save backup</button>
+    <button type="button" class="link" data-action="reset-today">Reset today</button>
     <label class="link">Restore backup<input type="file" accept="application/json,.json" data-field="restore" hidden></label>
   </section>`;
 }
@@ -197,13 +206,17 @@ function onClick(e) {
       last.done = false;
       break;
     }
+    case 'open':
+      ui.open = ui.open === ex.id ? null : ex.id;
+      ui.editing = null;
+      break;
     case 'edit': ui.editing = ui.editing === ex.id ? null : ex.id; break;
     case 'sets-': resizeSets(ex, ex.sets.length - 1); break;
     case 'sets+': resizeSets(ex, ex.sets.length + 1); break;
     case 'reps-': ex.reps = Math.max(1, ex.reps - 1); break;
     case 'reps+': ex.reps = Math.min(100, ex.reps + 1); break;
     case 'expand': ui.expanded.has(ex.id) ? ui.expanded.delete(ex.id) : ui.expanded.add(ex.id); break;
-    case 'skip': ex.skipped = true; ex.doneAt = Date.now(); justFinished = checkFinished(session); break;
+    case 'skip': ex.skipped = true; ex.doneAt = Date.now(); if (ui.open === ex.id) ui.open = null; justFinished = checkFinished(session); break;
     case 'unskip': ex.skipped = false; ex.doneAt = null; checkFinished(session); break;
     case 'done':
       if (ex.done) { ex.done = false; ex.doneAt = null; }
@@ -211,6 +224,7 @@ function onClick(e) {
         if (!ex.sets.some(s => s.done)) ex.sets.forEach(s => { s.done = true; });
         ex.done = true; ex.doneAt = Date.now();
         ui.expanded.delete(ex.id);
+        if (ui.open === ex.id) ui.open = null;
         if (ui.editing === ex.id) ui.editing = null;
       }
       justFinished = checkFinished(session);
@@ -218,6 +232,13 @@ function onClick(e) {
     case 'add': ui.adding = true; break;
     case 'add-cancel': ui.adding = false; break;
     case 'backup': shareBackup(); return;
+    case 'reset-today': {
+      if (!confirm('Clear everything logged today and start this workout over?')) return;
+      delete getDB().sessions[dateKey()];
+      ui.open = null; ui.editing = null; ui.expanded.clear(); ui.adding = false;
+      save(); render();
+      return;
+    }
     default: return;
   }
   save();
